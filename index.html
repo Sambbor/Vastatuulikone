@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vastatuulikone</title>
+<meta name="theme-color" content="#ffd52e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Vastatuuli">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{color-scheme:light;--ink:#14251d;--soft:#3b4322;--tail:#0b4fd8;--head:#c22314}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#ffd52e;color:var(--ink);font:500 17px/1.45 Gabarito,system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:18px;font-weight:800}h2{font-size:23px;line-height:1.1;font-weight:800;margin-bottom:10px}
+button,select,.btn,input{font:700 16px Gabarito,system-ui,sans-serif;min-height:44px;padding:8px 15px;border:2px solid var(--ink);border-radius:99px;background:transparent;color:var(--ink)}
+button,.btn{cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button[aria-pressed=true],button.main{background:var(--ink);color:#fff}button:disabled{opacity:.45;cursor:default}
+:focus-visible,.btn:focus-within{outline:3px solid var(--tail);outline-offset:2px}
+[hidden]{display:none!important}a{color:inherit}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gap{margin-top:12px}.soft{color:var(--soft);font-size:15px}
+#app{display:grid;grid-template-columns:430px minmax(0,1fr);height:100%}
+#panel{overflow-y:auto;padding:20px 22px 40px;display:grid;gap:28px;align-content:start}
+#mapw{position:relative;grid-column:2;grid-row:1;background:#e9e4d4}#map,#fx{position:absolute;inset:0;width:100%;height:100%}#fx{pointer-events:none;z-index:1}
+.maplibregl-control-container{position:absolute;inset:0;z-index:2;pointer-events:none}
+#tag{position:absolute;left:12px;top:12px;z-index:3;background:var(--ink);color:#fff;font-weight:700;padding:7px 13px;border-radius:12px;max-width:calc(100% - 70px)}
+#tip{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:3;background:#fff;border:2px solid var(--ink);border-radius:18px;padding:10px 14px;width:min(420px,calc(100% - 24px));display:grid;gap:8px}
+#v{font-size:42px;line-height:1.02;font-weight:800;margin:6px 0 12px;text-wrap:balance}#why{font-size:18px}#go,#resw{margin-bottom:12px}#go{min-height:50px;padding-inline:24px;font-size:18px}#warn{background:var(--head);color:#fff;font-weight:700;border-radius:12px;padding:10px 14px;margin-bottom:12px}#ctx{font-size:17px;font-weight:700}
+dl{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0}dt{font-size:14px;color:var(--soft)}dd{margin:0;font-size:23px;font-weight:800;line-height:1.1}
+.st{display:inline-flex;align-items:center;gap:6px}.st button{width:46px;padding:0;font-size:24px}.st input{width:74px;padding:4px;text-align:center;font-size:19px;background:#fff}
+#cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;margin-top:10px}
+#cols button{display:grid;grid-template-rows:18px 40px 40px 18px 22px 24px 18px 18px;padding:4px 0;border:0;border-radius:8px;justify-items:center;font-size:13px;line-height:18px;gap:0;color:var(--ink)}
+#cols button.on{background:#fff}#cols i{align-self:stretch;width:100%;display:flex;justify-content:center}#cols i.u{align-items:flex-end;border-bottom:2px solid var(--ink)}
+#cols i b{width:66%}.u b{background:var(--tail)}.d b{background:var(--head)}#cols svg{width:18px}#cols em{font-style:normal;color:var(--tail)}
+#cols span.h{font-weight:800;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}.grid label,.grid .f{display:grid;gap:5px;align-content:start}.grid select,.grid label input{width:100%}
+#res{display:grid;gap:6px;margin-top:8px}#res button{justify-content:flex-start;background:#fff;border-radius:12px;text-align:left}
+.hm{font-size:0;width:38px;height:38px;cursor:grab}.hm svg{width:100%;height:100%;display:block}
+#q,#nm,#panel select,#panel input[type=time]{background:#fff}
+@media(max-width:820px){#app{display:block;height:auto}#mapw{position:sticky;top:0;height:38vh;height:38svh}#panel{position:relative;z-index:4;background:#ffd52e;border-radius:20px 20px 0 0;margin-top:-18px;overflow:visible;padding:18px 16px 60px}#v{font-size:35px}#tip{bottom:28px}}
+#nav,#navb{position:absolute;left:0;right:0;z-index:6;color:#fff;background:var(--ink)}
+#nav{top:0;display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 14px}#nav svg{width:64px;height:64px}
+#nd{font-size:38px;font-weight:800;line-height:1}#nt{font-size:21px;font-weight:700;line-height:1.15;margin-top:4px}#nav.off{background:var(--head)}
+#navb{bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}#navb dl{margin:0 0 10px;justify-content:space-between;gap:8px 12px}#navb dd{font-size:20px}#navb dt{color:#cfd8d2}#navb button{border-color:#fff;color:#fff;flex:1 1 90px}#navb button[aria-pressed=true]{background:#fff;color:var(--ink)}
+body.nv{overflow:hidden}body.nv #mapw{position:fixed;inset:0;height:auto;z-index:50}body.nv #tag,body.nv #fx,body.nv .maplibregl-ctrl-top-right{display:none}
+#nomap{position:absolute;left:16px;right:16px;top:45%;z-index:6;background:#fff;border-radius:12px;padding:12px 16px;font-weight:700}
+.me{width:46px;height:46px}.me svg{width:100%;height:100%;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="mapw"><div id="map"></div><canvas id="fx" aria-hidden="true"></canvas><div id="tag" hidden></div>
+ <div id="tip" hidden><span id="tipt"></span><div class="row"><button id="bClose">Sulje lenkki</button><button id="bBack">Poista viimeinen</button><button id="bDone" class="main">Valmis</button></div></div>
+ <div id="nav" hidden><svg viewBox="-32 -32 64 64" aria-hidden="true"><path id="na" fill="none" stroke="#ffd52e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg><div role="status"><div id="nd"></div><div id="nt"></div></div></div>
+ <div id="nomap" hidden>Karttaa ei saatu ladattua. Käännösohjeet toimivat silti.</div>
+ <div id="navb" hidden><dl><div><dt>Jäljellä</dt><dd id="nl"></dd></div><div><dt>Perillä</dt><dd id="ne"></dd></div><div><dt>Vauhti</dt><dd id="ns"></dd></div><div><dt>Tuuli</dt><dd id="nw"></dd></div></dl><div class="row"><button id="nv">Ääni</button><button id="nc">Keskitä</button><button id="nx">Lopeta</button></div></div></div>
+<main id="panel">
+<section>
+ <h1 id="ctx">Vastatuulikone</h1>
+ <p id="v" aria-live="polite"></p>
+ <div class="row" id="resw" hidden><button id="resume" class="main"></button><button id="forget">Unohda ajo</button></div>
+ <button id="go" class="main">Navigoi (kokeellinen)</button>
+ <p id="warn" role="alert" hidden></p>
+ <p id="why"></p><dl id="facts"></dl><p id="age" class="soft"></p>
+ <div class="row gap"><button id="demo">Harjoitusajo</button><button id="best">Näytä paras lähtö</button><button id="copy">Kopioi viesti</button></div>
+ <p id="msg" role="status" class="soft gap"></p>
+ <div class="row gap" role="group" aria-label="Matkan tyyppi"><button id="mL">Lenkki</button><button id="mT">Työmatka</button></div>
+ <div class="row" style="margin-top:8px" role="group" aria-label="Päivä" id="days"></div>
+ <div class="row gap" id="chips" aria-label="Tallennetut reitit"></div>
+</section>
+
+<section id="sHome">
+ <h2 id="hh">Lähtöpaikka</h2>
+ <form class="row" id="sf"><input id="q" placeholder="Paikkakunta tai kaupunginosa" aria-label="Hae paikkaa" style="flex:1 1 170px"><button>Hae</button></form>
+ <div id="res"></div>
+ <div class="row gap"><button id="geo">Käytä sijaintiani</button><button id="tapH">Osoita kartalta</button></div>
+ <label class="row gap" id="pl"><span>Reitit</span><select id="prof" style="flex:1 1 200px"><option value="safe">Suosi pyöräteitä</option><option value="trekking">Tavallinen pyörä</option><option value="fastbike">Maantiepyörä</option></select></label>
+</section>
+
+<section id="sSug" class="lk">
+ <h2>Tee minulle lenkki</h2>
+ <div class="row"><span class="st" id="kmS"></span><span>km</span><button id="sug" class="main">Ehdota lenkkejä</button></div>
+ <p class="soft gap">Kone hakee kolme lenkkiä oikeita teitä pitkin ja vertaa niitä tuulen mukaan.</p>
+ <div class="row gap" id="sugs"></div>
+</section>
+
+<section id="sH" class="lk">
+ <h2>Lähtötunnit</h2>
+ <p class="soft">Kotimatkan minuutit tyyneen verrattuna: sininen säästää, punainen hidastaa. Alla tuuli (m/s) ja matkan sade (mm).</p>
+ <div class="row gap" role="group" aria-label="Ajosuunta" id="dirs"><button id="d1">Myötäpäivään</button><button id="d0">Vastapäivään</button></div>
+ <div id="cols"></div>
+</section>
+
+<section id="sW" class="tk">
+ <h2>Työmatka</h2>
+ <div class="row"><button id="tapW">Osoita työpaikka kartalta</button></div>
+ <div class="grid gap"><label>Lähtö töihin<input type="time" id="wa"></label><label>Lähtö kotiin<input type="time" id="wb"></label></div>
+</section>
+
+<section id="sR" class="lk">
+ <h2>Oma reitti</h2>
+ <div class="row"><button id="build">Rakenna kartalla</button><label class="btn">Tuo GPX<input id="gpx" type="file" accept=".gpx" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0;border:0"></label><button id="exp">Lataa GPX</button><button id="oab">Paluu samaa tietä</button></div>
+ <form class="row gap" id="nf"><input id="nm" maxlength="24" placeholder="Nimi, esim. Iltalenkki" aria-label="Reitin nimi" style="flex:1 1 150px"><button>Tallenna</button></form>
+ <button id="del" class="gap">Poista tallennettu reitti</button>
+</section>
+
+<section>
+ <h2>Asetukset</h2>
+ <div class="grid">
+  <div class="f"><span>Vauhti tyynellä, km/h</span><span class="st" id="spS"></span></div>
+  <label>Maasto<select id="ter"><option value="0.6">Aukeaa peltoa</option><option value="0.45">Vaihtelevaa</option><option value="0.3">Metsän suojassa</option></select></label>
+  <label class="lk">Lähtö aikaisintaan<select id="from"></select></label><label class="lk">Kotona viimeistään<select id="to"></select></label>
+  <label class="lk">Sade<select id="dry"><option value="1">Vältä sadetta</option><option value="0">Ei haittaa</option></select></label>
+ </div>
+ <p class="soft gap">Minuutit ovat arvio. Mäet lasketaan mukaan, kun reitti tulee reittipalvelusta tai GPX:ssä on korkeudet. Kotimatka tarkoittaa lenkin viimeistä kolmannesta. Pyörätietä on myös yhdistetty jalankulku- ja pyörätie. Isoa tietä on kanta-, valta- tai seututie, jonka tiedoissa ei ole pyörätietä. Reitit tallentuvat vain tähän selaimeen. Kartta, sää- ja reittipalvelu saavat tiedon katsomastasi alueesta. Tarkista ehdotettu reitti ennen ajoa. Vastakkaiseen suuntaan ajettaessa katso itse yksisuuntaiset kadut. Myrskyraja on puuskissa 20 m/s. Navigoinnin käännökset päätellään reitin muodosta, joten liikennemerkit ja tie edessä ratkaisevat aina.</p>
+ <p class="soft gap">Sää: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Reititys: <a href="https://brouter.de/" target="_blank" rel="noopener">BRouter</a>. Kartta: <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>, © OpenStreetMapin tekijät.</p>
+</section>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),N=240,KEY='vastatuulikone-kartta1',LIB=typeof maplibregl!='undefined';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const FROM=['pohjoisesta','koillisesta','idästä','kaakosta','etelästä','lounaasta','lännestä','luoteesta'],TOW=['Pohjoiseen','Koilliseen','Itään','Kaakkoon','Etelään','Lounaaseen','Länteen','Luoteeseen'];
+const o8=d=>Math.round(((d%360)+360)%360/45)%8,nm=d=>FROM[o8(d)],R1=Math.PI/180;
+const clock=h=>{const m=Math.round(h*60);return (Math.floor(m/60)%24)+'.'+String(m%60).padStart(2,'0')};
+const dkey=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const now=()=>{const d=new Date();return d.getHours()+d.getMinutes()/60},DN=['Tänään','Huomenna','Ylihuomenna'];
+const cl=(x,a,b,d)=>{x=x===null||x===''?NaN:+x;return isFinite(x)?Math.max(a,Math.min(b,x)):d};
+const min=x=>Math.round(Math.abs(x)),dur=h=>{const m=Math.round(h*60);return(m>=60?Math.floor(m/60)+' h ':'')+m%60+' min'},c1=x=>x.toFixed(1).replace('.',',');
+let S={home:null,r:null,act:-1,routes:[],km:40,sp:23,ter:.45,from:8,to:22,dry:1,prof:'trekking',mode:'L',work:null,wr:null,wa:'07:30',wb:'16:00',W:null};
+let day=0,sel=null,dv=1,opts=[],cur=null,best=null,summary='',tap=null,B=null,sugs=[],wmsg='',busy=0,nav=null;
+const say2=t=>$('msg').textContent=t||'';
+
+/* geometria: pisteet [lon,lat,korkeus|null] */
+const dist=(a,b)=>Math.hypot((b[0]-a[0])*111.32*Math.cos((a[1]+b[1])/2*R1),(b[1]-a[1])*110.57);
+const klen=p=>{let L=0;for(let i=1;i<p.length;i++)L+=dist(p[i-1],p[i]);return L};
+const resample=(p,n)=>{const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+dist(p[i-1],p[i]));const L=c.at(-1),o=[];let j=1;
+ for(let i=0;i<=n;i++){const t=L*i/n;while(j<p.length-1&&c[j]<t)j++;const k=(t-c[j-1])/((c[j]-c[j-1])||1),a=p[j-1],b=p[j];o.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]!=null&&b[2]!=null?a[2]+(b[2]-a[2])*k:null])}return o};
+const full=r=>r.oab?[...r.pts,...[...r.pts].reverse().slice(1)]:r.pts;
+const prep=p=>{const L=klen(p),q=resample(p,N),e=q.map((_,i)=>{let s=0,n=0;for(let k=-3;k<=3;k++){const z=q[i+k]?.[2];if(z!=null){s+=z;n++}}return n?s/n:0}),st=L*1000/N;
+ const sg=q.slice(1).map((b,i)=>{const a=q[i],dx=(b[0]-a[0])*Math.cos(a[1]*R1),dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[dx/l,dy/l,cl((e[i+1]-e[i])/st,-.1,.1)]});
+ let a=0;for(let i=0;i<N;i++)a+=q[i][0]*q[i+1][1]-q[i+1][0]*q[i][1];const o={q,sg,st,L,cw:a<0};o.calm=sg.map(g=>st/speed(g[2],0,0));return o};
+const K=.24,MG=85*9.81,RR=.006*MG;let P=0;const setP=()=>{const v=S.sp/3.6;P=(K*v*v+RR)*v};
+const speed=(g,t,x)=>{let a=.8,b=14;for(let i=0;i<20;i++){const v=(a+b)/2,u=v-t;(K*u*Math.hypot(u,x)+RR+MG*g)*v<P?a=v:b=v}return a};
+
+/* sää */
+const J=async(u,ms=20000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Error((await r.text().catch(()=>'')).slice(0,120)||r.status);return await r.json()}finally{clearTimeout(t)}};
+const wok=()=>S.W&&S.W.t.includes(dkey(day)+'T00:00');
+let wreq=0;
+async function weather(force){const h=S.home;if(!h)return;const o=S.W;if(!force&&o&&Date.now()-o.at<18e5&&dist([o.lon,o.lat],[h.lon,h.lat])<5&&o.t[0].startsWith(dkey(0)))return;
+ const id=++wreq;wmsg='Haetaan ennustetta…';if(!wok())calc();
+ try{const d=await J(`https://api.open-meteo.com/v1/forecast?latitude=${h.lat.toFixed(3)}&longitude=${h.lon.toFixed(3)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation&wind_speed_unit=ms&timezone=auto&forecast_days=4`),x=d.hourly;if(id!=wreq)return;
+  if(!x?.time?.length||!x.wind_speed_10m)throw 0;S.W={at:Date.now(),lat:h.lat,lon:h.lon,t:x.time,s:x.wind_speed_10m,d:x.wind_direction_10m,g:x.wind_gusts_10m,c:x.temperature_2m,p:x.precipitation};wmsg=''}
+ catch{if(id!=wreq)return;wmsg=S.W&&dist([S.W.lon,S.W.lat],[h.lon,h.lat])<30?'Uutta ennustetta ei saatu, käytössä on aiemmin haettu.':(S.W=null,'Ennustetta ei saatu. Tarkista verkkoyhteys, haen kohta uudelleen.')}
+ calc()}
+const base=()=>S.W.t.indexOf(dkey(day)+'T00:00'),wx=(k,h)=>{const a=S.W[k];return a[Math.max(0,Math.min(a.length-1,base()+h))]??0};
+const vecH=h=>{const s=wx('s',h),d=wx('d',h)*R1;return[-s*Math.sin(d),-s*Math.cos(d)]};
+const windAt=h=>{if(!wok())return[0,0];const i=Math.floor(h),k=h-i,a=vecH(i),b=vecH(i+1);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]};
+const rain=(a,b)=>{let s=0;for(let h=Math.floor(a);h<b;h++)s+=wx('p',h+1)*(Math.min(b,h+1)-Math.max(a,h));return s};
+const gust=(a,b)=>{let g=0;for(let h=Math.floor(a);h<=Math.ceil(b);h++)g=Math.max(g,wx('g',h));return g};
+const sim=(r,h0,third)=>{let t=h0,M=0,all=0;const tail=[],tm=[h0];for(let i=0;i<N;i++){const g=r.sg[i],w=windAt(t),c=S.ter*(w[0]*g[0]+w[1]*g[1]),x=S.ter*(w[0]*g[1]-w[1]*g[0]),s=r.st/speed(g[2],c,x);tail.push(c);const e=(s-r.calm[i])/60;all+=e;if(!third||i>=N*2/3)M+=e;t+=s/3600;tm.push(t)}
+ return{r,tail,tm,M,all,h:h0,end:t,rain:wok()?rain(h0,t):0,gust:wok()?gust(h0,t):0}};
+const pair=r=>{const a=prep(full(r)),b=r.oab?null:prep([...full(r)].reverse());return[a,b]};
+let pc={};const pairC=r=>{if(pc.r!==r.pts||pc.o!==r.oab||pc.s!==S.sp)pc={r:r.pts,o:r.oab,s:S.sp,v:pair(r)};return pc.v};
+const starts=()=>{const n=now(),l=[];if(!day&&n>=S.from)l.push(n%1<.01?Math.floor(n)+.001:n);for(let h=S.from;h<=23;h++)if(day||h>n+.2)l.push(h);return l};
+const options=pr=>{const o=[];for(const r of pr)if(r)for(const h of starts()){const x=sim(r,h,true);x.cw=pr[1]?+r.cw:1;if(x.end<=S.to)o.push(x)}return o};
+
+/* tulos */
+const tod=h=>Number.isInteger(h)?'klo '+h:'nyt',dirW=o=>S.r.oab?'':o.cw?'myötäpäivään':'vastapäivään';
+const effect=m=>min(m)<1?'Tuuli ei juuri vaikuta kotimatkaan.':m<0?`Tuuli säästää kotimatkalla noin ${min(m)} min.`:`Tuuli hidastaa kotimatkaa noin ${min(m)} min.`;
+const whole=o=>min(o.all)<1?'':o.all>0?` Koko lenkkiin tuuli lisää noin ${min(o.all)} min.`:` Koko lenkiltä tuuli säästää noin ${min(o.all)} min.`;
+const STORM=20;
+const danger=l=>{const g=Math.max(...l.map(o=>o.gust)),w=l.reduce((s,o)=>s+o.rain,0),c=Math.min(...l.flatMap(o=>[o.h,o.end].map(h=>wx('c',Math.round(h))))),o=[];if(g>=STORM)o.push(`Vaarallisen kovia puuskia, jopa ${Math.round(g)} m/s. Älä lähde pyörällä.`);else if(g>=15)o.push(`Kovia puuskia, jopa ${Math.round(g)} m/s. Varo aukeita paikkoja ja siltoja.`);if(w>=5)o.push(`Rankkaa sadetta, noin ${Math.round(w)} mm.`);if(c<=2)o.push('Lämpötila on lähellä nollaa tai alle, joten tie voi olla liukas.');$('warn').textContent=o.join(' ');$('warn').hidden=!o.length};
+const facts=a=>$('facts').innerHTML=a.map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join('');
+const say=(t,y)=>{$('v').textContent=t.replace(/klo /g,'klo\u00a0');$('why').textContent=y;document.title=wok()&&cur?t+' | Vastatuulikone':'Vastatuulikone'};
+const wfacts=(a,b)=>{const c=wx('c',Math.round((a+b)/2)),r=rain(a,b),g=gust(a,b);return[['Lämpötila',Math.round(c)+' °C'],['Sade',r<.1?'poutaa':c1(r)+' mm'],['Puuskat',Math.round(g)+' m/s']]};
+const sgn=m=>(min(m)<1?'±0':(m<0?'−':'+')+min(m))+' min',near=h=>h&&S.home&&dist([h.lon,h.lat],[S.home.lon,S.home.lat])<30,sc=new Map();
+const score=r=>{if(!wok())return null;const k=[S.W.at,day,day?0:Math.floor(now()),S.sp,S.ter,S.from,S.to,S.dry,r.oab].join(),o=sc.get(r.pts);if(o?.k==k)return o.m;const m=fresh(r);sc.set(r.pts,{k,m});return m};
+let RES=null;
+function calc(){
+ if(nav)return;
+ setP();opts=[];best=null;cur=null;$('warn').hidden=true;summary='';const L=S.mode=='L',H=!!S.home;
+ for(const e of document.querySelectorAll('.lk'))e.hidden=!L;for(const e of document.querySelectorAll('.tk'))e.hidden=L||!H;
+ $('mL').setAttribute('aria-pressed',L);$('mT').setAttribute('aria-pressed',!L);
+ $('days').innerHTML=DN.map((d,i)=>`<button data-i="${i}" aria-pressed="${i==day}">${d}</button>`).join('');
+ $('hh').textContent=H?'Lähtöpaikka: '+S.home.name:'Lähtöpaikka';$('sSug').hidden=!L||!H;$('sR').hidden=!L||!H;
+ if(!H){say('Mistä lähdet?','Hae paikka, käytä sijaintiasi tai osoita kotisi kartalta. Ennuste ja lenkit haetaan sen mukaan.');facts([])}
+ else if(!wok()&&!busy&&(L?S.r:S.wr)){say('Odotetaan tuulta',wmsg||'Haetaan ennustetta…');facts([]);const r=L?S.r:S.wr;cur=sim(pairC(r)[0],12,true)}
+ else if(L)loop();else commute();
+ const nr=L&&S.r?` ${S.r.name||'lenkki'} ${Math.round(S.r.km)} km`:L?' lenkki':' työmatka';$('ctx').textContent=H?DN[day]+','+nr:'Vastatuulikone';
+ const ag=wok()?(Date.now()-S.W.at)/36e5:0;$('age').textContent=!wok()||!H?'':ag<1.5?`Ennuste haettu klo ${clock(new Date(S.W.at).getHours()+new Date(S.W.at).getMinutes()/60)}.`:`Ennuste on ${Math.round(ag)} h vanha, eikä uutta ole saatu. ${ag>6?'Älä luota siihen, tarkista sää muualta.':''}`;$('age').style.cssText=ag>=6?'color:var(--head);font-weight:800':'';
+ $('copy').hidden=!summary;$('go').hidden=$('demo').hidden=!cur||!map||busy>0;$('resw').hidden=!RES||!map;if(RES)$('resume').textContent=`Jatka ajoa, ${c1(RES.L*(1-RES.f))} km jäljellä`;$('best').hidden=!(L&&sel&&best);$('sH').hidden=!L||!opts.length;
+ if(L)cols();
+ $('chips').hidden=!L||!S.routes.length;$('chips').innerHTML=L?S.routes.map((r,i)=>({r,i,m:near(r.home)?score(r):null})).sort((a,b)=>(a.m??99)-(b.m??99)).map(({r,i,m})=>`<button data-i="${i}" aria-pressed="${i==S.act}">${esc(r.name)} ${Math.round(r.km)} km${m==null?'':', '+sgn(m)}</button>`).join(''):'';
+ $('sugs').innerHTML=sugs.map((s,i)=>`<button data-i="${i}" aria-pressed="${S.r&&s.r.pts===S.r.pts}">${s.n} ${Math.round(s.r.km)} km${s.M==null?'':', '+(min(s.M)<1?'±0':(s.M<0?'−':'+')+min(s.M))+' min'}${s.r.cyc==null?'':', pyörätietä '+pct(s.r.cyc)}</button>`).join('');
+ const R=S.r;$('oab').hidden=!R||!R.open;$('oab').setAttribute('aria-pressed',!!R?.oab);$('exp').hidden=$('nf').hidden=!R;if(R&&S.act>=0)$('nf').hidden=true;$('del').hidden=S.act<0;
+ save();paint()}
+const road=r=>r.cyc==null?[]:[['Pyörätietä',pct(r.cyc)],['Isoa tietä',pct(r.big)]];
+function loop(){
+ if(!S.r){say('Minne mentäisiin?','Anna pituus ja pyydä ehdotuksia, tai rakenna oma reitti kartalla.');facts([]);return}
+ const pr=pairC(S.r),D=!!day;opts=options(pr);
+ if(!opts.length){cur=sim(pr[0],D?S.from:Math.max(S.from,now()),true);sel=null;say(D?'Lenkki ei mahdu päivään':'Tänään ei enää ehdi',`${Math.round(S.r.km)} km kestää noin ${dur(cur.end-cur.h)}, eikä se mahdu ennen klo ${S.to}. ${D?'Lyhennä lenkkiä tai siirrä aikarajoja.':'Katso huominen tai lyhennä lenkkiä.'}`);facts([]);return}
+ let pool=opts,wet='';const calmer=opts.filter(o=>o.gust<STORM);if(!calmer.length){best=[...opts].sort((a,b)=>a.gust-b.gust)[0];cur=sel&&opts.find(o=>o.cw==sel[0]&&o.h==sel[1])||best;dv=cur.cw;danger([cur]);say(D?'Jätä lenkki väliin':'Jätä lenkki tänään väliin','Yksikään lähtöaika ei vältä myrskypuuskia. Katso toinen päivä.');facts([['Lähtö',tod(cur.h)],...wfacts(cur.h,cur.end)]);return}
+ if(calmer.length<opts.length){pool=calmer;wet=' Myrskytunnit on jätetty pois.'}
+ if(S.dry){const d=pool.filter(o=>o.rain<.3);if(d.length&&d.length<pool.length){pool=d;wet+=' Sateiset tunnit on jätetty pois.'}else if(!d.length){const m=Math.min(...pool.map(o=>o.rain));pool=pool.filter(o=>o.rain<=m+.3);wet+=' Sadetta tulee joka tapauksessa, tämä on kuivimmasta päästä.'}}
+ const so=[...pool].sort((a,b)=>a.M-b.M),worst=so.at(-1),any=worst.M-so[0].M<2;best=any?pool.reduce((a,b)=>b.h<a.h?b:a):so[0];
+ const same=opts.filter(o=>o.cw==best.cw),good=o=>o&&pool.includes(o)&&o.M<=so[0].M+2,i=same.indexOf(best);let a=i,b=i;while(good(same[a-1]))a--;while(good(same[b+1]))b++;
+ if(!any&&!Number.isInteger(same[a].h))best=same[a];
+ const s=sel&&opts.find(o=>o.cw==sel[0]&&o.h==sel[1]);if(!s)sel=null;cur=s||best;dv=cur.cw;
+ const op=opts.find(o=>o.cw!=cur.cw&&o.h==cur.h),dm=op&&Math.abs(op.M-cur.M)>=1,dw=dm?' '+dirW(cur):'';
+ const span=!Number.isInteger(same[a].h)&&a==b?'Lähde nyt':!Number.isInteger(same[a].h)?'Lähde nyt':`Lähde klo ${same[a].h}${b>a?'\u2060–\u2060'+same[b].h:''}`;
+ if(s)say(`Jos lähdet ${tod(cur.h)}${S.r.oab?'':' '+dirW(cur)}`,effect(cur.M)+whole(cur)+(cur.M-so[0].M>=1?` Paras lähtö olisi ${min(cur.M-so[0].M)} min parempi.`:'')+(cur.rain>=.3?` Matkalle osuu sadetta noin ${c1(cur.rain)} mm.`:''));
+ else if(any)say(a==0&&b==same.length-1?'Lähde milloin vain':span,effect(cur.M)+whole(cur)+' Lähtöajalla ja suunnalla on tuulen kannalta eroa alle 2 min.'+wet);
+ else say(a==0&&b==same.length-1?'Lähde milloin vain'+(dw&&','+dw):span+dw,effect(cur.M)+whole(cur)+(cur.M>1?' Vaihtoehdoista tämä on silti paras.':'')+` Huonoin olisi lähteä ${tod(worst.h)}${S.r.oab?'':' '+dirW(worst)}: ${min(worst.M-cur.M)} min hitaampi kotimatka.`+wet);
+ danger([cur]);facts([['Lähtö',tod(cur.h)],['Kotona','noin '+clock(cur.end)],['Matka',`${Math.round(S.r.km)} km`],...(S.r.up?[['Nousua',Math.round(S.r.up)+' m']]:[]),...road(S.r),...wfacts(cur.h,cur.end)]);
+ summary=`${S.r.name||'Lenkki'} ${Math.round(S.r.km)} km, ${DN[day].toLowerCase()}: lähtö klo ${Number.isInteger(cur.h)?cur.h:clock(cur.h)}${dm?' '+dirW(cur):''}, kotona noin ${clock(cur.end)}. ${effect(cur.M)}`}
+const tnum=s=>{const[a,b]=s.split(':');return +a+b/60};
+function commute(){
+ if(!S.wr){say(busy?'Haetaan reittiä':'Missä työpaikka on?','Osoita työpaikka kartalta, niin reitti haetaan pyöräteitä pitkin.');facts([]);return}
+ const a=prep(S.wr.pts),b=prep([...S.wr.pts].reverse()),o1=sim(a,tnum(S.wa)),o2=sim(b,tnum(S.wb));cur=!day&&now()>o1.end?o2:o1;
+ const wd=m=>min(m)<1?'tyyntä':m>0?'vastatuuli':'myötätuuli',sg=m=>min(m)<1?'±0 min':(m>0?'+':'−')+min(m)+' min';
+ say(wd(o1.M)==wd(o2.M)?min(o1.M)<1?'Tuuli ei haittaa työmatkaa':wd(o1.M)[0].toUpperCase()+wd(o1.M).slice(1)+' molempiin suuntiin':`Töihin ${wd(o1.M)}, kotiin ${wd(o2.M)}`,(o1.M>=1?`Lähde töihin noin ${min(o1.M)} min tavallista aikaisemmin, klo ${clock(tnum(S.wa)-min(o1.M)/60)}.`:'Aamulla ei tarvitse lähteä tavallista aikaisemmin.')+(o1.rain>=.2?` Aamulla sadetta ${c1(o1.rain)} mm.`:'')+(o2.rain>=.2?` Kotimatkalla sadetta ${c1(o2.rain)} mm.`:''));
+ danger([o1,o2]);facts([['Töihin',sg(o1.M)],['Perillä',clock(o1.end)],['Kotiin',sg(o2.M)],['Kotona',clock(o2.end)],['Suuntaansa',c1(S.wr.km)+' km'],...road(S.wr)]);
+ summary=`Työmatka ${DN[day].toLowerCase()}: töihin ${sg(o1.M)}, kotiin ${sg(o2.M)} tyyneen verrattuna. Kotona noin ${clock(o2.end)}.`}
+const arr=d=>`<svg viewBox="-20 -20 40 40" aria-hidden="true"><path transform="rotate(${d+180})" d="M0-18 13 0H5V17H-5V0H-13Z" fill="#14251d"/></svg>`;
+function cols(){$('dirs').hidden=!S.r||S.r.oab;$('d1').setAttribute('aria-pressed',!!dv);$('d0').setAttribute('aria-pressed',!dv);const mx=Math.max(3,...opts.map(o=>Math.abs(o.M))),f=document.activeElement?.dataset?.c;
+ $('cols').innerHTML=opts.map((o,i)=>{if(o.cw!=dv)return'';const m=min(o.M),p=Math.abs(o.M)/mx*100,h=Math.floor(o.h);return`<button data-c="${i}" class="${o==cur?'on':''}" aria-label="Lähtö ${tod(o.h)}. ${effect(o.M)} Tuuli ${Math.round(wx('s',h))} m/s ${nm(wx('d',h))}, sadetta ${c1(o.rain)} mm"><span>${m&&o.M<0?'−'+m:''}</span><i class="u"><b style="height:${o.M<0?p:0}%"></b></i><i class="d"><b style="height:${o.M>0?p:0}%"></b></i><span>${m&&o.M>0?'+'+m:m?'':'0'}</span><span class="h">${Number.isInteger(o.h)?o.h:'nyt'}</span>${arr(wx('d',h))}<span>${Math.round(wx('s',h))}</span><em>${o.rain>=.1?c1(o.rain):''}</em></button>`}).join('');
+ if(f)$('cols').querySelector(`[data-c="${f}"]`)?.focus()}
+
+/* kartta */
+let map=null,up=false,hm,fit=null;
+const HOUSE='<svg viewBox="-32 -42 64 64"><path d="M-20-14H20V18H-20Z" fill="#d02a1b" stroke="#14251d" stroke-width="4"/><path d="M-6 2H6V18H-6Z" fill="#fff"/><path d="M-30-12 0-40 30-12Z" fill="#14251d"/></svg>';
+const WORK='<svg viewBox="-32 -32 64 64"><path d="M-24-12H24V22H-24Z" fill="#0b4fd8" stroke="#14251d" stroke-width="4"/><path d="M-10-12V-22H10V-12" fill="none" stroke="#14251d" stroke-width="5"/><path d="M-24 2H24" stroke="#fff" stroke-width="3"/></svg>';
+const el=(c,h)=>{const e=document.createElement('div');e.className=c;e.innerHTML=h;return e};let wm;
+if(LIB){try{
+ map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[25.5,62.6],zoom:4.6,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});map.touchZoomRotate.disableRotation();
+ map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+ map.on('load',()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#14251d';x.beginPath();x.moveTo(29,16);x.lineTo(5,3);x.lineTo(11,16);x.lineTo(5,29);x.fill();map.addImage('nuoli',x.getImageData(0,0,32,32));
+  map.addSource('r',{type:'geojson',data:FC([])});map.addLayer({id:'r0',type:'line',source:'r',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#14251d','line-width':10}});
+  map.addLayer({id:'r1',type:'line',source:'r',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':6}});
+  map.addLayer({id:'r2',type:'symbol',source:'r',layout:{'symbol-placement':'line','symbol-spacing':110,'icon-image':'nuoli','icon-size':.75,'icon-allow-overlap':true}});map.addSource('g',{type:'geojson',data:FC([])});map.addLayer({id:'g0',type:'line',source:'g',paint:{'line-color':'#c22314','line-width':4,'line-dasharray':[2,1.5]}});up=true;paint()});
+ map.on('click',e=>onTap([e.lngLat.lng,e.lngLat.lat]))}catch{map=null}}
+if(!map)$('map').innerHTML='<p style="padding:70px 20px">Kartta ei auennut. Tarkista verkkoyhteys ja lataa sivu uudelleen.</p>';
+const FC=f=>({type:'FeatureCollection',features:f}),LS=(p,c)=>({type:'Feature',properties:{c},geometry:{type:'LineString',coordinates:p.map(a=>[a[0],a[1]])}});
+const ride=()=>{const src=S.mode=='L'?full(S.r):S.wr.pts;return dist(src[0],cur.r.q[0])<.05&&(S.mode!='L'||S.r.oab||cur.cw==+pairC(S.r)[0].cw)?src:[...src].reverse()};
+function paint(){
+ if(!map)return;const mk=(m,p,h,cb)=>{if(!p){m?.remove();return null}if(!m){m=new maplibregl.Marker({element:el('hm',h),draggable:true}).setLngLat([p.lon,p.lat]).addTo(map);m.on('dragend',()=>{const l=m.getLngLat();cb([l.lng,l.lat])})}else m.setLngLat([p.lon,p.lat]);return m};
+ hm=mk(hm,S.home,HOUSE,p=>setHome(p,'kartalta valittu'));wm=mk(wm,S.mode=='T'?S.work:null,WORK,setWork);
+ if(!up)return;let f=[];
+ if(B)f=B.legs.length?[LS(B.legs.flat(),'#fff')]:[];
+ else if(cur){const src=S.mode=='L'?full(S.r):S.wr.pts,p=ride(),L=cur.r.L,cc=t=>!wok()?'#ffffff':t>.4?'#2f74ff':t<-.4?'#f0412e':'#ffffff';let d=0,c=null,run=[];
+  for(let i=1;i<p.length;i++){const l=dist(p[i-1],p[i]),k=cc(cur.tail[Math.min(N-1,Math.floor((d+l/2)/L*N))]);if(k!==c){if(run.length>1)f.push(LS(run,c));run=[p[i-1]];c=k}run.push(p[i]);d+=l}if(run.length>1)f.push(LS(run,c));
+  const id=src;if(fit!==id){fit=id;let a=[180,90],b=[-180,-90];for(const q of p){a=[Math.min(a[0],q[0]),Math.min(a[1],q[1])];b=[Math.max(b[0],q[0]),Math.max(b[1],q[1])]}map.fitBounds([a,b],{padding:{top:70,bottom:50,left:50,right:55},duration:still?0:700,maxZoom:14})}}
+ map.getSource('r').setData(FC(f));label()}
+const label=()=>{const t=$('tag');t.hidden=!wok()||!S.home;if(t.hidden)return;const h=cur?cur.h:day?12:now(),w=windAt(h),s=Math.hypot(...w);t.textContent=(day?DN[day].toLowerCase()+' ':'')+'klo '+clock(h)+', '+(s<.5?'tyyntä':Math.round(s)+' m/s '+nm(Math.atan2(-w[0],-w[1])/R1))};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,fx=$('fx'),fc=fx.getContext('2d'),ST=Array.from({length:60},()=>[Math.random(),Math.random(),.5+Math.random()]);let last=0,moving=false;map?.on('movestart',()=>moving=true).on('moveend',()=>moving=false);
+const tick=t=>{const d=Math.min(.05,(t-last)/1000);last=t;
+ const w=fx.clientWidth,h=fx.clientHeight,q=Math.min(2,devicePixelRatio||1);if(fx.width!=Math.round(w*q)||fx.height!=Math.round(h*q)){fx.width=Math.round(w*q);fx.height=Math.round(h*q)}
+ fc.setTransform(q,0,0,q,0,0);fc.clearRect(0,0,w,h);if(w&&h&&wok()&&S.home&&!still&&!moving){const v=windAt(cur?cur.h:day?12:now());fc.lineWidth=2.5;fc.lineCap='round';fc.strokeStyle='rgba(11,79,216,.5)';fc.beginPath();for(const s of ST){s[0]=(s[0]+v[0]*14*s[2]*d/w+1)%1;s[1]=(s[1]-v[1]*14*s[2]*d/h+1)%1;const x=s[0]*w,y=s[1]*h;fc.moveTo(x,y);fc.lineTo(x+v[0]*5*s[2],y-v[1]*5*s[2])}fc.stroke()}
+ requestAnimationFrame(tick)};
+
+/* reititys */
+// väylätyypit reittipalvelun tiedoista: osuus pyörätietä ja isoa tietä ilman pyörätietä
+const ways=m=>{if(!Array.isArray(m)||m.length<2)return{};const h=m[0],D=h.indexOf('Distance'),T=h.indexOf('WayTags');if(D<0||T<0)return{};let a=0,c=0,b=0;
+ for(const q of m.slice(1)){const d=+q[D]||0,t=' '+q[T]+' ';a+=d;if(/ highway=cycleway | bicycle_road=yes | cycleway(:\w+)?=(track|opposite_track) /.test(t)||/ highway=(path|footway|pedestrian|track) /.test(t)&&/ bicycle=(designated|official) /.test(t))c+=d;else if(/ highway=(trunk|primary|secondary)(_link)? /.test(t))b+=d}
+ return a?{cyc:c/a,big:b/a}:{}};
+const pct=x=>Math.round(x*100)+' %';
+async function brouter(pts){const d=await J(`https://brouter.de/brouter?lonlats=${pts.map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join('|')}&profile=${S.prof=='safe'?'trekking':S.prof}&alternativeidx=0&format=geojson${S.prof=='safe'?'&profile:avoid_unsafe=true':''}`,40000),f=d.features[0],p=f.geometry.coordinates.map(a=>[+a[0].toFixed(5),+a[1].toFixed(5),a[2]??null]);if(p.length<2)throw 0;return{pts:p,km:(+f.properties['track-length']||klen(p)*1000)/1000,up:+f.properties['filtered ascend']||0,...ways(f.properties.messages)}}
+const HP=()=>[S.home.lon,S.home.lat],setR=(r,act=-1)=>{S.r=r;S.act=act;sel=null;calc()};
+const off=(p,brg,km)=>[p[0]+km*Math.sin(brg*R1)/(111.32*Math.cos(p[1]*R1)),p[1]+km*Math.cos(brg*R1)/110.57];
+const fresh=o=>{const M=options(pair(o)),q=S.dry&&M.some(x=>x.rain<.3)?M.filter(x=>x.rain<.3):M;return q.length?Math.min(...q.map(x=>x.M)):null};
+$('sug').onclick=async()=>{const H=HP(),sid=++busy;sugs=[];$('sug').disabled=true;const lab=$('sug').textContent;let up2=0;
+ if(wok()){const w=windAt(day?14:Math.min(20,now()+1));up2=Math.atan2(-w[0],-w[1])/R1}
+ for(const[i,o]of[0,75,-75].entries()){say2(`Haetaan lenkkiä ${i+1}/3…`);const b=up2+o;let R=S.km/1.3/(2*Math.PI),got=null;
+  for(let k=0;k<2;k++){const c=off(H,b,R),v=[1,2,3,4].map(j=>off(c,b+180+j*72,R));try{const r=await brouter([H,...v,H]);if(!got||Math.abs(r.km-S.km)<Math.abs(got.km-S.km))got=r}catch{}if(got&&Math.abs(got.km-S.km)<S.km*.15)break;R*=got?cl(S.km/got.km,.5,1.6):.8}
+  if(HP().join()!=H.join())break;if(got)sugs.push({n:TOW[o8(b)],r:{...got,oab:false}});calc()}
+ busy=0;$('sug').disabled=false;$('sug').textContent=lab;if(HP().join()!=H.join()){sugs=[];say2('');return calc()}
+ if(!sugs.length){say2('Lenkkejä ei saatu. Reittipalvelu ei vastannut tai alueella ei ole sopivia teitä. Kokeile hetken päästä uudelleen tai toista pituutta.');return calc()}
+ const far=sugs.length&&Math.abs(sugs[0].r.km-S.km)>S.km*.2;setP();if(wok())for(const s of sugs)s.M=fresh(s.r);sugs.sort((a,b)=>(a.M??99)-(b.M??99));say2('Ensimmäinen on tuulen kannalta paras.'+(far?' Pyydetyn pituista lenkkiä ei löytynyt, joten pituus heittää.':''));setR(sugs[0].r);if(innerWidth<=820)scrollTo({top:0,behavior:still?'auto':'smooth'})};
+$('sugs').onclick=e=>{const b=e.target.closest('button');if(b){say2('');setR(sugs[b.dataset.i].r)}};
+async function setWork(p){S.work={lon:p[0],lat:p[1]};S.wr=null;busy++;calc();try{S.wr=await brouter([HP(),p]);say2('')}catch{say2('Reittiä ei saatu, joten matka lasketaan linnuntietä.');const h=HP();S.wr={pts:[[...h,null],[...p,null]],km:dist(h,p),up:0}}busy=0;calc()}
+function setHome(p,name){const moved=S.home;S.home={lon:p[0],lat:p[1],name};sugs=[];sel=null;if(moved&&S.r&&S.act<0)S.r=null;if(map&&!S.r)map.flyTo({center:p,zoom:Math.max(11,map.getZoom()),duration:still?0:900});calc();weather();rework()}
+const rework=()=>{S.wr=null;if(!S.work)return;if(dist(HP(),[S.work.lon,S.work.lat])>60){S.work=null;return}if(S.mode=='T')setWork([S.work.lon,S.work.lat])};
+$('sf').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(q.length<2)return;$('res').textContent='Haetaan…';try{const d=await J(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=fi`),l=(d.results||[]).sort((a,b)=>(b.country_code=='FI')-(a.country_code=='FI')).slice(0,5);
+  $('res').innerHTML=l.length?l.map((r,i)=>`<button type="button" data-i="${i}">${esc([r.name,r.admin2||r.admin1,r.country_code!='FI'&&r.country].filter(Boolean).join(', '))}</button>`).join(''):'Paikkaa ei löytynyt. Kokeile isompaa paikkakuntaa ja siirrä talo kartalla.';
+  $('res').onclick=v=>{const r=l[v.target.closest('button')?.dataset.i];if(r){$('res').innerHTML='';$('q').value='';say2('Vedä talo kartalla tarkalleen kotisi kohdalle.');setHome([r.longitude,r.latitude],r.name)}}}catch{$('res').textContent='Haku ei onnistunut. Tarkista verkkoyhteys tai osoita koti kartalta.'}};
+$('geo').onclick=()=>{if(!navigator.geolocation)return say2('Selain ei anna sijaintia. Hae paikka nimellä.');say2('Haetaan sijaintia…');navigator.geolocation.getCurrentPosition(p=>{say2('');setHome([p.coords.longitude,p.coords.latitude],'oma sijainti')},()=>say2('Sijaintia ei saatu. Tiedostosta avattuna selain voi estää sen. Hae paikka nimellä tai osoita kartalta.'),{timeout:12000})};
+const tip=(t,b)=>{$('tip').hidden=!t;$('tipt').textContent=t||'';for(const i of['bClose','bBack','bDone'])$(i).hidden=!b;if(t&&innerWidth<=820)scrollTo({top:0})};
+$('tapH').onclick=()=>{tap='h';tip('Napauta kotisi paikkaa kartalla.')};$('tapW').onclick=()=>{tap='w';tip('Napauta työpaikkaa kartalla.')};
+$('build').onclick=()=>{B={via:[HP()],legs:[],stat:[]};tap='b';paint();tip('Napauta kartalta paikkoja, joiden kautta ajat. Reitti hakeutuu teille.',true)};
+let leg=Promise.resolve();const addLeg=p=>{const b=B;leg=leg.then(async()=>{if(B!==b)return;$('tipt').textContent='Haetaan tietä…';const a=b.via.at(-1);let r;try{r=await brouter([a,p])}catch{r={pts:[[...a,null],[...p,null]],km:dist(a,p),up:0,line:1}}if(B!==b)return;b.via.push(p);b.legs.push(r.pts);b.stat.push([r.km,r.up,r.cyc,r.big]);const k=b.stat.reduce((s,x)=>s+x[0],0);$('tipt').textContent=(r.line?'Tälle välille ei saatu tietä, viiva on suora. ':'')+c1(k)+' km. Jatka napauttamalla tai sulje lenkki.';paint()});return leg};
+const onTap=p=>{if(nav)return;if(tap=='h'){tap=null;tip();setHome(p,'kartalta valittu')}else if(tap=='w'){tap=null;tip();setWork(p)}else if(tap=='b')addLeg(p)};
+const mix=l=>{if(l.some(x=>x[2]==null))return{};const k=l.reduce((s,x)=>s+x[0],0)||1;return{cyc:l.reduce((s,x)=>s+x[0]*x[2],0)/k,big:l.reduce((s,x)=>s+x[0]*x[3],0)/k}};
+const done=async closed=>{const b=B;await leg;if(B!==b||!b)return;B=null;tap=null;tip();if(b.legs.length){const pts=b.legs.flat();setR({pts,km:b.stat.reduce((s,x)=>s+x[0],0)*(closed?1:2),up:b.stat.reduce((s,x)=>s+x[1],0),oab:!closed,...(closed?{}:{open:1}),...mix(b.stat)});say2(closed?'Lenkki valmis.':'Reitti ei palaa kotiin, joten paluu lasketaan samaa tietä.')}else paint()};
+$('bClose').onclick=async()=>{const b=B;if(!b)return;await leg;if(B!==b||b.legs.length<1)return;await addLeg(HP());done(true)};$('bDone').onclick=()=>done(false);
+$('bBack').onclick=()=>{if(B?.legs.length){B.via.pop();B.legs.pop();B.stat.pop();paint()}};
+$('oab').onclick=()=>{const r={...S.r,oab:!S.r.oab};r.km=klen(full(r));setR(r)};
+$('gpx').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const x=new DOMParser().parseFromString(await f.text(),'application/xml'),get=(q,t)=>[...q.getElementsByTagNameNS('*',t)].filter(n=>n.getAttribute('lat')&&n.getAttribute('lon')).map(n=>{const z=n.getElementsByTagNameNS('*','ele')[0]?.textContent;return[+n.getAttribute('lon'),+n.getAttribute('lat'),z&&isFinite(z)?+z:null]}).filter(a=>isFinite(a[0])&&isFinite(a[1]));
+ let sg=[...x.getElementsByTagNameNS('*','trkseg')].map(s=>get(s,'trkpt')).filter(s=>s.length>1);if(!sg.length)sg=[get(x,'rtept')];if((sg[0]?.length||0)<2)throw 0;const ch=[sg[0]];for(const s of sg.slice(1))dist(ch.at(-1).at(-1),s[0])<=1?ch[ch.length-1]=ch.at(-1).concat(s):ch.push(s);
+ let p=ch.sort((a,b)=>klen(b)-klen(a))[0],L=klen(p);if(!(L>.5))throw 0;if(p.length>2500){const s=p.length/2500;p=Array.from({length:2500},(_,i)=>p[Math.floor(i*s)]).concat([p.at(-1)])}
+ const open=dist(p[0],p.at(-1))>L*.25;let r={pts:p,oab:open,...(open?{open:1}:{})};if(!open){const q=resample(p,240);let d=0;for(let i=1;i<=120;i++)d+=dist(q[i],q[240-i])/120;if(d/L<.01){let c=0,i=1;while(i<p.length&&c<L/2)c+=dist(p[i-1],p[i++]);r={pts:p.slice(0,i),oab:true}}else if(dist(p[0],p.at(-1))>.05)r.pts=[...p,p[0]]}
+ r.km=klen(full(r));let u=0,z=null;for(const a of full(r))if(a[2]!=null){if(z==null)z=a[2];if(a[2]>z+5){u+=a[2]-z;z=a[2]}else if(a[2]<z)z=a[2]}r.up=u;$('nm').value=f.name.replace(/\.gpx$/i,'').slice(0,24);
+ S.home={lon:p[0][0],lat:p[0][1],name:'reitin alku'};sugs=[];rework();setR(r);weather();say2(`Reitti tuotu, ${Math.round(r.km)} km.`+(ch.length>1?' Tiedostossa oli erillisiä pätkiä, joista otin pisimmän.':'')+(r.oab?' Paluu lasketaan samaa tietä.':''))}catch{say2('Tiedostosta ei löytynyt reittiä. Kokeile toista GPX-tiedostoa.')}};
+$('exp').onclick=()=>{const n=S.r.name||'Vastatuulikone '+Math.round(S.r.km)+' km',src=full(S.r),p=!S.r.oab&&cur&&cur.cw!=+pairC(S.r)[0].cw?[...src].reverse():src,u=URL.createObjectURL(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Vastatuulikone" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(n)}</name><trkseg>${p.map(a=>`<trkpt lat="${a[1]}" lon="${a[0]}">${a[2]!=null?`<ele>${a[2]}</ele>`:''}</trkpt>`).join('')}</trkseg></trk></gpx>`],{type:'application/gpx+xml'})),a=document.createElement('a');a.href=u;a.download=n.replace(/[^\p{L}\d ._-]/gu,'')+'.gpx';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+$('nf').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim()||'Reitti '+(S.routes.length+1);S.r={...S.r,name:n,home:S.home};S.routes.push(S.r);S.act=S.routes.length-1;$('nm').value='';say2('Tallennettu: '+n);calc()};
+$('del').onclick=()=>{const[r]=S.routes.splice(S.act,1);S.act=-1;S.r={...r};delete S.r.name;$('nm').value=r.name;say2(r.name+' poistettu tallennetuista. Reitti on vielä auki, joten voit tallentaa sen uudelleen.');calc()};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b){const i=+b.dataset.i,r=S.routes[i];if(r.home&&S.home&&dist([r.home.lon,r.home.lat],HP())>.05){S.home=r.home;rework()}say2('');sugs=[];setR(r,i);weather()}};
+
+/* navigointi */
+const brg=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*R1),b[1]-a[1])/R1,dif=(a,b)=>((b-a+540)%360+360)%360-180;
+const ARW={s:'M0 24V-20M-14-7 0-21 14-7',l:'M12 24V0Q12-10 2-10H-18M-6-22-19-10-6 2',r:'M-12 24V0Q-12-10-2-10H18M6-22 19-10 6 2',ll:'M8 24V4L-12-16M-14 3V-18H7',rr:'M-8 24V4L12-16M14 3V-18H-7',u:'M12 24V-6Q12-20 0-20T-12-6V16M-22 6-12 18-2 6',x:'M0-22V6M0 21V21.5',f:'M-14 24V-22H16L8-11 16 0H-14'};
+const TT={l:'käänny vasemmalle',r:'käänny oikealle',ll:'loivasti vasemmalle',rr:'loivasti oikealle',u:'käänny takaisin'};
+const turns=q=>{const o=[],k=3;for(let i=k+3;i<q.length-k-3;i++){const d=dif(brg(q[i-k],q[i]),brg(q[i],q[i+k]));if(Math.abs(d)<35)continue;const z=o.at(-1);if(z&&i-z.i<8&&z.d*d>0){if(Math.abs(d)>Math.abs(z.d))z.i=i,z.d=d}else o.push({i,d})}
+ return o.map(({i,d})=>({i,t:Math.abs(d)>150?'u':Math.abs(d)<55?(d<0?'ll':'rr'):d<0?'l':'r'}))};
+const mtr=k=>k>=.95?c1(k)+' km':k>.2?Math.round(k*20)*50+' m':Math.max(10,Math.round(k*100)*10)+' m',mtrS=k=>k>=.95?c1(k)+' kilometrin':mtr(k).replace(' m',' metrin');
+const speak=t=>{if(!nav?.voice||!self.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='fi-FI';const v=speechSynthesis.getVoices().find(v=>/^fi/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)};
+const awake=async()=>{try{if(nav&&!document.hidden)nav.lock=await navigator.wakeLock?.request('screen')}catch{}};
+const bann=(a,d,t,off)=>{$('na').setAttribute('d',ARW[a]);$('nd').textContent=d;$('nt').textContent=t;$('nav').classList.toggle('off',!!off)};
+const guide=l=>up&&map.getSource('g').setData(FC(l?[LS(l,'')]:[]));
+const NK=KEY+'-ajo',keepNav=()=>{if(!nav||nav.demo)return;try{localStorage.setItem(NK,JSON.stringify({p:nav.p,L:nav.L,f:Math.max(0,nav.i)/nav.n,h0:nav.c.h,d:dkey(0),at:Date.now()}))}catch{}},dropNav=()=>{RES=null;try{localStorage.removeItem(NK)}catch{}};
+function navStart(demo,res){
+ if(nav||!res&&!cur)return;let p,c,note='';
+ if(res){p=res.p;setP();day=0;c=sim(prep(p),res.h0,true)}
+ else if(demo){p=ride();c=cur}
+ else{setP();const D=day,n=now();day=0;
+  if(S.mode=='L'){const pr=pairC(S.r),o=pr.filter(Boolean).map(r=>{const x=sim(r,n,true);x.cw=pr[1]?+r.cw:1;return x}),want=o.find(x=>x.cw==dv)||o[0],bst=[...o].sort((a,b)=>a.M-b.M)[0];
+   c=!sel&&wok()&&want.M-bst.M>=1?bst:want;if(!S.r.oab)note=c.cw!=want.cw?`Lähdet nyt, joten suunta on ${dirW(c)}.`:`Suunta on ${dirW(c)}.`}
+  else{const go=n<(tnum(S.wa)+tnum(S.wb))/2;c=sim(prep(go?S.wr.pts:[...S.wr.pts].reverse()),n);note=go?'Matka töihin.':'Matka kotiin.'}
+  if(c.gust>=STORM&&!nav0){nav0=true;day=D;$('msg').scrollIntoView({block:'center'});return say2(`Nyt on vaarallisen kovia puuskia, jopa ${Math.round(c.gust)} m/s. En suosittele lähtöä. Paina Navigoi uudelleen, jos lähdet silti.`)}
+  cur=c;p=ride();sel=null;paint()}
+ nav0=false;const L=klen(p),n=Math.max(40,Math.round(L*200)),q=resample(p,n);
+ nav={p,q,n,L,st:L/n,tr:turns(q),i:res?Math.round(res.f*n):-1,c,off:0,said:new Set(),voice:true,follow:true,last:null,demo,done:false};
+ document.body.classList.add('nv');$('nav').hidden=$('navb').hidden=false;$('nv').setAttribute('aria-pressed',true);map.resize();map.dragRotate.enable();
+ bann('s','…',demo?'Harjoitusajo alkaa':(note+' Haetaan sijaintia').trim());$('nomap').hidden=up;if(up)map.getSource('r').setData(FC([LS(p,'#2f74ff')]));keepNav();for(const i of['nl','ne','ns','nw'])$(i).textContent='–';$('nl').textContent=c1(L)+' km';
+ speak(demo?'Harjoitusajo alkaa.':res?'Ajo jatkuu.':'Navigointi alkaa. '+note);awake();
+ if(demo){let k=0;nav.tm=setInterval(()=>{k+=2;const j=Math.min(n,Math.round(k));fix({lon:q[j][0],lat:q[j][1],acc:5,v:S.sp/3.6});if(j>=n)clearInterval(nav?.tm)},400)}
+ else if(!navigator.geolocation)navFail({code:2});
+ else nav.w=navigator.geolocation.watchPosition(e=>fix({lon:e.coords.longitude,lat:e.coords.latitude,acc:e.coords.accuracy,v:e.coords.speed}),navFail,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}
+let nav0=false;
+const navFail=e=>{if(!nav)return;if(e.code==1){navStop();say2(self.isSecureContext&&location.protocol!='file:'?'Selain ei saanut lupaa sijaintiin. Salli sijainti selaimen asetuksista tälle sivulle.':'Navigointi tarvitsee sijainnin, ja selain antaa sen vain https-osoitteessa olevalle sivulle. Harjoitusajo toimii ilman sijaintia.')}else if(nav.i<0)bann('s','…','Sijaintia ei löydy vielä. Siirry avoimelle paikalle.')};
+function fix(g){
+ if(!nav||nav.done)return;const a=[g.lon,g.lat],{q,n,st}=nav,near=(x,y)=>{let b=x,m=1e9;for(let j=Math.max(0,x);j<=Math.min(n,y);j++){const d=dist(a,q[j]);if(d<m)m=d,b=j}return[b,m]};
+ let[i,d]=nav.i<0?near(0,n):near(nav.i-Math.round(.05/st),nav.i+Math.round(.3/st));const lim=Math.max(.04,Math.min(.1,g.acc/1000*1.5));
+ if(nav.i<0){for(let j=0;j<i;j++)if(dist(a,q[j])<d+.03){i=j;d=dist(a,q[j]);while(j<i+20&&j<n&&dist(a,q[j+1])<d){d=dist(a,q[++j]);i=j}break}}
+ else if(d>lim){let k=-1,co=1e9;for(let j=0;j<=n;j++)if(dist(a,q[j])<lim){const x=j>=nav.i?j-nav.i:3*(nav.i-j);if(x<co)co=x,k=j}if(k>=0&&++nav.jump>3)[i,d]=near(k-4,k+20);else if(k<0)[i,d]=near(nav.i-20,n)}else nav.jump=0;
+ nav.jump??=0;const first=nav.i<0;let v=g.v;if(v==null&&nav.last){const dt=(Date.now()-nav.last.t)/1000;v=dt>.5?dist(nav.last.a,a)*1000/dt:nav.last.v}nav.last={a,t:Date.now(),v:v||0};
+ const offR=d>lim;if(!offR){nav.i=i;nav.off=0;if(Date.now()-(nav.sv||0)>8000){nav.sv=Date.now();keepNav()}}else nav.off++;if(first&&offR)nav.i=-1;
+ const J=offR?i:nav.i,left=(n-J)*st,f=J/n*N,c=nav.c,ti=c.tm[Math.floor(f)]+(c.tm[Math.min(N,Math.floor(f)+1)]-c.tm[Math.floor(f)])*(f%1);
+ $('nl').textContent=left>=1?c1(left)+' km':mtr(left);$('ne').textContent=clock((now()+c.end-ti)%24);$('ns').textContent=Math.round((v||0)*3.6)+' km/h';
+ if(wok()&&!day){const w=windAt(now()),z=q[Math.min(n,J+6)],y=q[Math.max(0,J-2)],b=brg(y,z)*R1,t=w[0]*Math.sin(b)+w[1]*Math.cos(b);$('nw').textContent=Math.abs(t)<.8?'sivu':Math.round(Math.abs(t))+(t>0?' myötä':' vasta')}
+ if(offR&&(first||nav.off>=3)){bann(first?'s':'x',mtr(d),first?'reitille. Seuraa punaista katkoviivaa.':'sivussa reitistä',!first);guide([a,q[i]]);if(!first&&nav.off%15==3){speak('Olet sivussa reitistä.');navigator.vibrate?.([200,100,200])}}
+ else if(!offR){guide();
+  if(left<.03&&nav.i>n*.9){nav.done=true;if(!nav.demo)dropNav();bann('f','Perillä',c1(nav.L)+' km ajettu');speak('Olet perillä.');clearInterval(nav.tm)}
+  else{const t=nav.tr.find(x=>x.i>nav.i),e=t?(t.i-nav.i)*st:left;
+   if(!t)bann('f',mtr(left),'maaliin');else{const t2=nav.tr[nav.tr.indexOf(t)+1],tx=TT[t.t]+(t2&&(t2.i-t.i)*st<.06?', sitten heti '+TT[t2.t].replace('käänny ',''):'');bann(e>.5?'s':t.t,mtr(e),e>.5?'suoraan':tx);
+    const near2=Math.max(.035,(v||0)*.005);if(e<=near2){if(!nav.said.has(t.i+'b')){nav.said.add(t.i+'b').add(t.i+'a');speak(tx)}}else if(e<=.2&&!nav.said.has(t.i+'a')){nav.said.add(t.i+'a');if(e>.08)speak(mtrS(e)+' päästä '+tx)}}}}
+ const h=offR?map.getBearing():brg(q[Math.max(0,J-1)],q[Math.min(n,J+5)]);
+ if(!nav.m){nav.m=new maplibregl.Marker({element:el('me','<svg viewBox="-24 -24 48 48"><circle r="21" fill="#0b4fd8" stroke="#fff" stroke-width="4"/><path d="M0-13 10 10 0 5-10 10Z" fill="#fff"/></svg>'),rotationAlignment:'map',pitchAlignment:'map'}).setLngLat(a).addTo(map)}
+ nav.m.setLngLat(a).setRotation(h);if(nav.follow)map.easeTo({center:a,bearing:h,zoom:Math.max(15.5,Math.min(17,first?16:map.getZoom())),pitch:45,offset:[0,map.getContainer().clientHeight*.18],duration:still?0:nav.demo?400:900,easing:x=>x})}
+const navStop=()=>{if(!nav)return;if(!nav.demo)dropNav();$('nomap').hidden=true;clearInterval(nav.tm);if(nav.w!=null)navigator.geolocation.clearWatch(nav.w);nav.lock?.release?.().catch(()=>{});nav.m?.remove();self.speechSynthesis?.cancel();nav=null;guide();document.body.classList.remove('nv');$('nav').hidden=$('navb').hidden=true;map.stop();map.resize();map.dragRotate.disable();map.jumpTo({bearing:0,pitch:0});fit=null;calc()};
+$('go').onclick=()=>navStart(false);$('demo').onclick=()=>navStart(true);$('resume').onclick=()=>navStart(false,RES);$('forget').onclick=()=>{dropNav();calc()};$('nx').onclick=navStop;$('nc').onclick=()=>{if(nav){nav.follow=true;if(nav.last)map.easeTo({center:nav.last.a,zoom:16})}};
+$('nv').onclick=()=>{if(nav){nav.voice=!nav.voice;$('nv').setAttribute('aria-pressed',nav.voice);nav.voice?speak('Ääni päällä.'):self.speechSynthesis?.cancel()}};
+map?.on('dragstart',()=>{if(nav)nav.follow=false});document.addEventListener('visibilitychange',awake);
+
+/* ohjaimet */
+$('days').onclick=e=>{const b=e.target.closest('button');if(b){day=+b.dataset.i;sel=null;calc()}};
+$('mL').onclick=()=>{S.mode='L';sel=null;calc()};$('mT').onclick=()=>{S.mode='T';B=null;tap=null;tip();sel=null;calc();if(S.work&&!S.wr)setWork([S.work.lon,S.work.lat])};
+$('cols').onclick=e=>{const b=e.target.closest('button');if(b){const o=opts[b.dataset.c];sel=[o.cw,o.h];calc()}};
+for(const d of[0,1])$('d'+d).onclick=()=>{if(cur){sel=[d,cur.h];calc()}};$('best').onclick=()=>{sel=null;calc()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary);say2('Viesti kopioitu.')}catch{say2(summary)}};
+const step=(id,k,a,b,n,s)=>{$(id).innerHTML=`<button type="button" aria-label="${n} vähemmän">−</button><input inputmode="numeric" aria-label="${n}"><button type="button" aria-label="${n} enemmän">+</button>`;const[m,i,p]=$(id).children,go=x=>{S[k]=Math.round(cl(x,a,b,S[k]));i.value=S[k];sel=null;calc()};m.onclick=()=>go(S[k]-s);p.onclick=()=>go(S[k]+s);i.onchange=()=>go(i.value.replace(',','.'));return()=>i.value=S[k]};
+const upd=[step('kmS','km',5,200,'Pituus',5),step('spS','sp',8,45,'Vauhti',1)],op=(a,b)=>{let o='';for(let h=a;h<=b;h++)o+=`<option value="${h}">klo ${h}</option>`;return o};
+$('from').innerHTML=op(5,20);$('to').innerHTML=op(9,23);for(const k of['from','to','ter','dry'])$(k).onchange=e=>{S[k]=+e.target.value;sel=null;calc()};
+$('prof').onchange=e=>{S.prof=e.target.value;if(S.mode=='T'&&S.work&&S.home)return setWork([S.work.lon,S.work.lat]);save();say2(sugs.length||S.r?'Paina Ehdota lenkkejä, niin haen reitit uudella valinnalla.':'')};for(const k of['wa','wb'])$(k).onchange=e=>{if(e.target.value)S[k]=e.target.value;calc()};
+
+/* tallennus ja päivitys */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+const okP=p=>p&&Number.isFinite(p.lon)&&Number.isFinite(p.lat)&&Math.abs(p.lat)<85?{lon:p.lon,lat:p.lat,name:String(p.name||'koti').slice(0,60)}:null;
+const okR=r=>{if(!r||!Array.isArray(r.pts))return null;const p=r.pts.filter(a=>Array.isArray(a)&&Number.isFinite(a[0])&&Number.isFinite(a[1])&&Math.abs(a[1])<85);if(p.length<2||klen(p)<.2)return null;const o={pts:p,oab:!!r.oab,up:cl(r.up,0,2e4,0)};o.km=cl(r.km,.2,2000,klen(full(o)));if(r.open)o.open=1;if(Number.isFinite(r.cyc)&&Number.isFinite(r.big)){o.cyc=cl(r.cyc,0,1);o.big=cl(r.big,0,1)}if(r.name)o.name=String(r.name).slice(0,24);if(okP(r.home))o.home=okP(r.home);return o};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o){const T=/^([01]\d|2[0-3]):[0-5]\d$/;S.home=okP(o.home);S.r=S.home&&okR(o.r);S.routes=(Array.isArray(o.routes)?o.routes:[]).map(okR).filter(r=>r?.name);S.act=S.r&&S.routes[o.act]?.name==S.r.name&&S.r.name?o.act:-1;S.work=S.home&&okP(o.work);S.wr=S.work&&okR(o.wr);S.km=Math.round(cl(o.km,5,200,40));S.sp=Math.round(cl(o.sp,8,45,23));S.ter=[.6,.45,.3].includes(o.ter)?o.ter:.45;S.from=Math.round(cl(o.from,5,20,8));S.to=Math.round(cl(o.to,9,23,22));S.dry=o.dry===0?0:1;S.prof=['safe','fastbike'].includes(o.prof)?o.prof:'trekking';S.mode=o.mode=='T'?'T':'L';if(T.test(o.wa))S.wa=o.wa;if(T.test(o.wb))S.wb=o.wb;
+ const w=o.W;if(w&&['s','d','g','c','p'].every(k=>Array.isArray(w[k])&&w[k].length==w.t?.length)&&Number.isFinite(w.lat)&&Number.isFinite(w.lon)&&w.t.length&&typeof w.t[0]=='string')S.W=w}}catch{}
+upd.forEach(f=>f());for(const k of['from','to','ter','dry','prof','wa','wb'])$(k).value=S[k];
+if(S.mode=='L'?now()+(S.r?.km||S.km)/S.sp>S.to:now()>tnum(S.wb))day=1;if(S.home&&map)map.jumpTo({center:HP(),zoom:11});
+try{const o=JSON.parse(localStorage.getItem(NK));if(o&&Date.now()-o.at<432e5&&o.d==dkey(0)&&o.L>0&&o.f>=0&&o.f<1&&Number.isFinite(o.h0)&&okR({pts:o.p}))RES=o;else dropNav()}catch{}
+calc();weather();let dk=dkey(0);const beat=()=>{if(document.hidden)return;if(dk!=dkey(0)){dk=dkey(0);day=0}weather();if(!nav&&!sel&&!B&&!$('panel').contains(document.activeElement?.closest?.('input')))calc()};setInterval(beat,6e4);document.addEventListener('visibilitychange',beat);addEventListener('online',()=>weather(true));requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
